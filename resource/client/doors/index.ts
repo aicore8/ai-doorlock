@@ -2,8 +2,12 @@ import {
   AdminWorld,
   allows,
   callAction,
+  every,
+  getPlayerData,
   GlobalGroup,
+  inventory,
   onMembershipChange,
+  onPlayerData,
   Points,
   stateBoolean,
 } from "@aicore8/lib/client";
@@ -14,10 +18,17 @@ import {
   DOOR_PREFIX,
   EVENTS,
   isSwinging,
+  mayUseDoor,
   readDoor,
   type Door,
 } from "common/doors";
 import { DoorSystem } from "./doorSystem";
+
+/** The server's rule (`mayUseDoor`) with this player's memberships, character and items. */
+const mayUse = (door: Door): boolean =>
+  mayUseDoor(door, allows, getPlayerData("character")?.citizenid, (item) =>
+    inventory.hasItem(item),
+  );
 import { doorFound, promptAt } from "./promptAt";
 
 const world = new AdminWorld(["doors"]);
@@ -46,6 +57,10 @@ class Doors {
     this.points.refresh(id);
   }
 
+  records(): ReadonlyMap<string, Door> {
+    return this.objects.records;
+  }
+
   private build(id: string, door: Door): (() => void) | undefined {
     const centre = centreOf(door);
     if (!centre) return;
@@ -68,7 +83,7 @@ class Doors {
       world: () => promptAt(door, centre),
       // A locked door's point shows only to who passes its access rule (the server checks the same rule), and
       // only when the door's object is in the world.
-      canShow: () => allows(door.access) && doorFound(door),
+      canShow: () => mayUse(door) && doorFound(door),
       onPressed: () => toggle(id),
     });
     return () => {
@@ -93,6 +108,16 @@ class Doors {
 
 const doors = new Doors();
 onMembershipChange(() => doors.refresh());
+onPlayerData("character", () => doors.refresh());
+// Key items come and go with no event here: doors with key items are checked again every 2 s (local reads only).
+every(
+  2000,
+  () => {
+    for (const [id, door] of doors.records())
+      if (door.items.length) doors.refresh(id);
+  },
+  { name: "door keys" },
+);
 
 locks.onChange((id, locked) => {
   doors.apply(id, locked === true);

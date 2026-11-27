@@ -1,5 +1,5 @@
 import { inventory, online } from "@aicore8/lib/server";
-import type { Door } from "common/doors";
+import { mayUseDoor, type Door } from "common/doors";
 import { doors, locks } from "./doors";
 
 /**
@@ -37,19 +37,25 @@ export function setLocked(
         if (!holds.has(id)) setLocked(id, true, null, true);
       }, door.autoLock * 1000),
     );
-  if (linked && door.linked && door.linked !== id && doors.has(door.linked))
+  // A held linked door stays as its holder set it.
+  if (
+    linked &&
+    door.linked &&
+    door.linked !== id &&
+    doors.has(door.linked) &&
+    !holds.has(door.linked)
+  )
     setLocked(door.linked, locked, by, false);
 }
 
 /** Whether a player may lock / unlock the door: its job / gang rule, its character list or a key item. */
-export function mayUse(source: number, door: Door): boolean {
-  const ruled = door.access.jobs.length > 0 || door.access.gangs.length > 0;
-  if (ruled && online.allows(source, door.access)) return true;
-  const citizenid = online.character(source)?.citizenid;
-  if (citizenid && door.characters.includes(citizenid)) return true;
-  if (door.items.some((item) => inventory.hasItem(source, item))) return true;
-  return !ruled && door.characters.length === 0 && door.items.length === 0;
-}
+export const mayUse = (source: number, door: Door): boolean =>
+  mayUseDoor(
+    door,
+    (rule) => online.allows(source, rule),
+    online.character(source)?.citizenid,
+    (item) => inventory.hasItem(source, item),
+  );
 
 export const held = (id: string): boolean => holds.has(id);
 

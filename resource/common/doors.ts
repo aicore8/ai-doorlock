@@ -113,6 +113,23 @@ export function readDoor(id: string, v: Record<string, unknown>): Door {
   };
 }
 
+/**
+ * Who may lock / unlock a door: its job / gang rule, its character list, or a key item carried; a door with none of
+ * the three is public. The server decides with this, the client shows the prompt with the same answer.
+ */
+export function mayUseDoor(
+  door: Door,
+  passes: (rule: AccessRule) => boolean,
+  citizenid: string | undefined,
+  hasItem: (item: string) => boolean,
+): boolean {
+  const ruled = door.access.jobs.length > 0 || door.access.gangs.length > 0;
+  if (ruled && passes(door.access)) return true;
+  if (citizenid && door.characters.includes(citizenid)) return true;
+  if (door.items.some(hasItem)) return true;
+  return !ruled && door.characters.length === 0 && door.items.length === 0;
+}
+
 /** The middle of a door (between both objects of a double door); null before an object is picked. */
 export function centreOf(door: Door): Point | null {
   const [a, b] = door.leaves;
