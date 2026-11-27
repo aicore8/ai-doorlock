@@ -63,7 +63,22 @@ export interface Door {
   access: AccessRule;
   /** Metres from the door where the prompt shows. */
   distance: number;
+  /** Citizen ids that may always lock and unlock it. */
+  characters: string[];
+  /** Holding any of these items lets a player lock and unlock it (a key card). */
+  items: string[];
+  /** Seconds after an unlock when it locks again by itself (0 = never). */
+  autoLock: number;
+  /** Another door's id that locks and unlocks with this one ("" = none). */
+  linked: string;
 }
+
+const names = (v: unknown, max: number): string[] =>
+  Array.isArray(v)
+    ? v
+        .filter((x): x is string => typeof x === "string" && x.length <= 64)
+        .slice(0, max)
+    : [];
 
 const point = (v: unknown): Point => {
   const c = record(v);
@@ -91,6 +106,10 @@ export function readDoor(id: string, v: Record<string, unknown>): Door {
     locked: bool(v.locked, true),
     access: readAccess(v),
     distance: num(v.distance, 2.5, 1, 15),
+    characters: names(v.characters, 100),
+    items: names(v.items, 20),
+    autoLock: num(v.autoLock, 0, 0, 3600),
+    linked: str(v.linked, "", 64),
   };
 }
 

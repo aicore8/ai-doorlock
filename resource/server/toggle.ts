@@ -4,11 +4,11 @@ import {
   isNear,
   KeyedCooldowns,
   onClientCallback,
-  online,
 } from "@aicore8/lib/server";
 import { fail, oneArg, readText } from "@aicore8/lib/shared";
 import { centreOf, EVENTS } from "common/doors";
 import { doors, locks } from "./doors";
+import { held, mayUse, setLocked } from "./state";
 
 aiLogChannels({ doors: { active: false } });
 
@@ -28,10 +28,11 @@ onClientCallback(
     const c = door ? centreOf(door) : null;
     if (!door || !c || !isNear(source, c, door.distance + 1.5))
       return fail("DOOR_ERR_FAR");
-    if (!online.allows(source, door.access)) return fail("DOOR_ERR_DENIED");
+    if (!mayUse(source, door)) return fail("DOOR_ERR_DENIED");
+    if (held(id)) return fail("DOOR_ERR_HELD");
     if (!flips.take(id, DOOR_COOLDOWN_MS)) return fail("DOOR_ERR_BUSY");
     const locked = locks.get(id) !== true;
-    locks.set(id, locked);
+    setLocked(id, locked, source);
     aiLog("doors", `${locked ? "locked" : "unlocked"} ${id}`, { source });
     return { ok: true, locked };
   },
