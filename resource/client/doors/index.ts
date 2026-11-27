@@ -2,7 +2,6 @@ import {
   AdminWorld,
   allows,
   callAction,
-  every,
   getPlayerData,
   GlobalGroup,
   inventory,
@@ -109,15 +108,12 @@ class Doors {
 const doors = new Doors();
 onMembershipChange(() => doors.refresh());
 onPlayerData("character", () => doors.refresh());
-// Key items come and go with no event here: doors with key items are checked again every 2 s (local reads only).
-every(
-  2000,
-  () => {
-    for (const [id, door] of doors.records())
-      if (door.items.length) doors.refresh(id);
-  },
-  { name: "door keys" },
-);
+// A key item gained or lost (its total crossed zero): only the doors that take that item are checked again.
+inventory.onCount((item, count, previous) => {
+  if (count > 0 === previous > 0) return;
+  for (const [id, door] of doors.records())
+    if (door.items.includes(item)) doors.refresh(id);
+});
 
 locks.onChange((id, locked) => {
   doors.apply(id, locked === true);

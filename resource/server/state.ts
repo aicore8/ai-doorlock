@@ -62,6 +62,8 @@ export const held = (id: string): boolean => holds.has(id);
 export function hold(id: string, locked: boolean, owner: string): boolean {
   if (!doors.has(id)) return false;
   const current = holds.get(id);
+  // Another script's hold is never taken over (its release and its stop would no longer free the door).
+  if (current && current.owner !== owner) return false;
   holds.set(id, {
     owner,
     before: current ? current.before : locks.get(id) === true,
