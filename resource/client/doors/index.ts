@@ -5,6 +5,8 @@ import {
   getPlayerData,
   GlobalGroup,
   inventory,
+  lockpick,
+  notify,
   onMembershipChange,
   onPlayerData,
   Points,
@@ -17,6 +19,7 @@ import {
   DOOR_PREFIX,
   EVENTS,
   isSwinging,
+  LOCKPICK_ITEM,
   mayUseDoor,
   readDoor,
   type Door,
@@ -34,6 +37,24 @@ const world = new AdminWorld(["doors"]);
 
 const toggle = (id: string) =>
   callAction(EVENTS.toggle, [id], { fallback: "DOOR_ERR_FAR" });
+
+/** A locked lockpick door this player may not open, while they carry a lockpick: they may pick it. */
+const mayPick = (id: string, door: Door): boolean =>
+  door.lockpick &&
+  locks.get(id) === true &&
+  !mayUse(door) &&
+  inventory.hasItem(LOCKPICK_ITEM);
+
+/** One pick try: the server opens it, the lib lockpick runs here, the server takes the result. */
+async function pick(id: string): Promise<void> {
+  if (!(await callAction(EVENTS.pickBegin, [id], { fallback: "DOOR_ERR_FAR" })))
+    return;
+  const result = await lockpick({ difficulty: "medium", pins: 2 });
+  const reply = await callAction(EVENTS.pickResult, [id, result], {
+    fallback: "DOOR_ERR_FAR",
+  });
+  if (reply?.opened === true) notify(Locale("DOOR_PICKED"), "success");
+}
 
 /**
  * Doors on this client: registered in the game's door system (so the lock holds even when the door is not streamed),
@@ -72,18 +93,20 @@ class Doors {
     this.points.add(id, {
       coords: centre,
       label: () =>
-        Locale(
-          locks.get(id) ? "DOOR_PROMPT_UNLOCK" : "DOOR_PROMPT_LOCK",
-          door.label,
-        ),
+        mayPick(id, door)
+          ? Locale("DOOR_PROMPT_PICK", door.label)
+          : Locale(
+              locks.get(id) ? "DOOR_PROMPT_UNLOCK" : "DOOR_PROMPT_LOCK",
+              door.label,
+            ),
       icon: "door-closed",
       radius: door.distance,
       // The prompt sits on the door itself (tgiann-doorlock style), not in the right-hand list.
       world: () => promptAt(door, centre),
-      // A locked door's point shows only to who passes its access rule (the server checks the same rule), and
-      // only when the door's object is in the world.
-      canShow: () => mayUse(door) && doorFound(door),
-      onPressed: () => toggle(id),
+      // A locked door's point shows only to who passes its access rule (the server checks the same rule), or to
+      // who can pick it, and only when the door's object is in the world.
+      canShow: () => (mayUse(door) || mayPick(id, door)) && doorFound(door),
+      onPressed: () => (mayUse(door) ? toggle(id) : pick(id)),
     });
     return () => {
       for (const name of names) this.system.remove(name);
@@ -112,7 +135,8 @@ onPlayerData("character", () => doors.refresh());
 inventory.onCount((item, count, previous) => {
   if (count > 0 === previous > 0) return;
   for (const [id, door] of doors.records())
-    if (door.items.includes(item)) doors.refresh(id);
+    if (door.items.includes(item) || (item === LOCKPICK_ITEM && door.lockpick))
+      doors.refresh(id);
 });
 
 locks.onChange((id, locked) => {

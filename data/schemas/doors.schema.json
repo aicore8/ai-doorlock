@@ -125,6 +125,42 @@
           "type": "number",
           "minimum": 1,
           "maximum": 15
+        },
+        "characters": {
+          "description": "Characters: Citizen ids that may always lock and unlock this door, whatever their job.",
+          "type": "array",
+          "maxItems": 100,
+          "uniqueItems": true,
+          "items": {
+            "type": "string",
+            "maxLength": 64
+          }
+        },
+        "items": {
+          "description": "Key items: Carrying any of these items lets a player lock and unlock this door (a key card).",
+          "type": "array",
+          "maxItems": 20,
+          "uniqueItems": true,
+          "items": {
+            "type": "string",
+            "maxLength": 64
+          }
+        },
+        "autoLock": {
+          "description": "Lock again after: Seconds after an unlock when the door locks by itself. 0 keeps it open.",
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 3600
+        },
+        "linked": {
+          "description": "Linked door: The id of another door that locks and unlocks together with this one (both sides of a gate). Empty for none.",
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 64
+        },
+        "lockpick": {
+          "description": "Can be lockpicked: Anyone carrying a lockpick can pick this door open while it is locked. A broken pick is used up.",
+          "type": "boolean"
         }
       },
       "required": [

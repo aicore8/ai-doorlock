@@ -34,6 +34,7 @@ export const schema: PanelSchema = {
         items: [],
         autoLock: 0,
         linked: "",
+        lockpick: false,
       },
       sections: {
         label: { type: "text", min: 1, max: 48 },
@@ -64,6 +65,7 @@ export const schema: PanelSchema = {
           optional: true,
         },
         linked: { type: "text", min: 0, max: 64, optional: true },
+        lockpick: { type: "bool", optional: true },
       },
     },
   },
@@ -164,6 +166,12 @@ export const schema: PanelSchema = {
               max: 3600,
               step: 5,
               unit: "s",
+            },
+            {
+              widget: "switch",
+              path: "lockpick",
+              label: "ADMIN_F_LOCKPICK",
+              hint: "ADMIN_H_LOCKPICK",
             },
             {
               widget: "text",

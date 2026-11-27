@@ -12,7 +12,14 @@ import {
 export const EVENTS = {
   /** Callback: (doorId) -> { ok, locked } lock or unlock a door the player may use. */
   toggle: "ai-doorlock:toggle",
+  /** Callback: (doorId) -> { ok } start picking a locked lockpick door (a lockpick carried). */
+  pickBegin: "ai-doorlock:pick:begin",
+  /** Callback: (doorId, "opened" | "broken" | "cancelled") -> { ok, opened } the lockpick's result. */
+  pickResult: "ai-doorlock:pick:result",
 } as const;
+
+/** The item that picks a lockpick door. */
+export const LOCKPICK_ITEM = "lockpick";
 
 /** GlobalState prefix of a door's lock (`door:<id>`, true = locked): shared state everyone needs. */
 export const DOOR_PREFIX = "door:";
@@ -71,6 +78,8 @@ export interface Door {
   autoLock: number;
   /** Another door's id that locks and unlocks with this one ("" = none). */
   linked: string;
+  /** Anyone carrying a `lockpick` may pick it open when locked (kora_doorlock). */
+  lockpick: boolean;
 }
 
 const names = (v: unknown, max: number): string[] =>
@@ -110,6 +119,7 @@ export function readDoor(id: string, v: Record<string, unknown>): Door {
     items: names(v.items, 20),
     autoLock: num(v.autoLock, 0, 0, 3600),
     linked: str(v.linked, "", 64),
+    lockpick: bool(v.lockpick, false),
   };
 }
 
