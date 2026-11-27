@@ -1,9 +1,4 @@
-import {
-  aiLog,
-  isNear,
-  onClientCallback,
-  PlayerMap,
-} from "@aicore8/lib/server";
+import { aiLog, isNear, onClientCallback, online } from "@aicore8/lib/server";
 import { fail, readText, record } from "@aicore8/lib/shared";
 import { centreOf, CODE_MAX, EVENTS } from "common/doors";
 import { doors, locks } from "./doors";
@@ -14,11 +9,52 @@ import { DOOR_COOLDOWN_MS, flips } from "./toggle";
 /**
  * Keypad doors (kora_doorlock passcode, GPL-3.0): anyone who knows the door's code may lock or unlock it. Codes live
  * in the panel's `codes` file (`sync: "admin"`), so a client never receives one; it only sends a guess, checked here.
- * Five wrong guesses in a minute lock the player out for a minute.
+ * Five wrong guesses lock the character out for a minute (by citizenid: a reconnect does not reset it), and twenty
+ * wrong guesses at one door from anyone close its keypad for ten minutes (many accounts cannot share the guessing).
  */
-const WRONG_MAX = 5;
-const WRONG_WINDOW_MS = 60_000;
-const wrong = new PlayerMap<{ count: number; since: number }>();
+const PLAYER_MAX = 5;
+const PLAYER_LOCK_MS = 60_000;
+const DOOR_MAX = 20;
+const DOOR_LOCK_MS = 600_000;
+
+/** Wrong guesses inside the window that began at `first`, and the lockout's end (0 = none). */
+interface Tries {
+  count: number;
+  first: number;
+  until: number;
+}
+const byPlayer = new Map<string, Tries>();
+const byDoor = new Map<string, Tries>();
+
+const lockedOut = (map: Map<string, Tries>, key: string, now: number) =>
+  (map.get(key)?.until ?? 0) > now;
+
+/**
+ * One wrong guess; true when it started a lockout. Guesses count inside a window as long as the lockout (a slip
+ * now and then never adds up); stale entries are dropped once the map grows.
+ */
+function miss(
+  map: Map<string, Tries>,
+  key: string,
+  max: number,
+  ms: number,
+  now: number,
+): boolean {
+  let tries = map.get(key);
+  if (!tries || (tries.until <= now && now - tries.first > ms)) {
+    if (map.size > 1000)
+      for (const [k, t] of map)
+        if (t.until <= now && now - t.first > ms) map.delete(k);
+    tries = { count: 0, first: now, until: 0 };
+    map.set(key, tries);
+  }
+  tries.count++;
+  if (tries.count < max) return false;
+  tries.count = 0;
+  tries.first = now;
+  tries.until = now + ms;
+  return true;
+}
 
 /** The code set for a door, or null when it has none. */
 function codeOf(id: string): string | null {
@@ -47,19 +83,20 @@ onClientCallback(
     if (!door?.keypad || !c || !isNear(source, c, door.distance + 1.5))
       return fail("DOOR_ERR_FAR");
     const now = Date.now();
-    const tries = wrong.get(source);
-    if (tries && now - tries.since >= WRONG_WINDOW_MS) wrong.delete(source);
-    else if (tries && tries.count >= WRONG_MAX)
+    const who = online.character(source)?.citizenid ?? `source:${source}`;
+    if (lockedOut(byPlayer, who, now) || lockedOut(byDoor, id, now))
       return fail("DOOR_ERR_CODE_WAIT");
     const code = codeOf(id);
     if (code === null || guess !== code) {
-      const t = wrong.get(source) ?? { count: 0, since: now };
-      t.count++;
-      wrong.set(source, t);
-      if (t.count === WRONG_MAX)
-        aiLog("doors", `${WRONG_MAX} wrong codes at ${id}`, { source });
+      if (miss(byPlayer, who, PLAYER_MAX, PLAYER_LOCK_MS, now))
+        aiLog("doors", `${PLAYER_MAX} wrong codes at ${id}`, { source });
+      if (miss(byDoor, id, DOOR_MAX, DOOR_LOCK_MS, now))
+        aiLog("doors", `keypad of ${id} closed: ${DOOR_MAX} wrong codes`, {
+          source,
+        });
       return fail("DOOR_ERR_WRONG_CODE");
     }
+    byPlayer.delete(who);
     if (held(id)) return fail("DOOR_ERR_HELD");
     if (!flips.take(id, DOOR_COOLDOWN_MS)) return fail("DOOR_ERR_BUSY");
     const locked = locks.get(id) !== true;
