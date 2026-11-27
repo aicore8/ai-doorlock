@@ -134,7 +134,7 @@ export function readDoor(id: string, v: Record<string, unknown>): Door {
 
 /**
  * Who may lock / unlock a door: its job / gang rule, its character list, or a key item carried; a door with none of
- * the three is public. The server decides with this, the client shows the prompt with the same answer.
+ * the three (and no keypad) is public. The server decides with this, the client shows the prompt with the same answer.
  */
 export function mayUseDoor(
   door: Door,
@@ -146,7 +146,13 @@ export function mayUseDoor(
   if (ruled && passes(door.access)) return true;
   if (citizenid && door.characters.includes(citizenid)) return true;
   if (door.items.some(hasItem)) return true;
-  return !ruled && door.characters.length === 0 && door.items.length === 0;
+  // A keypad door with no other rule is not public: it opens with its code.
+  return (
+    !ruled &&
+    !door.keypad &&
+    door.characters.length === 0 &&
+    door.items.length === 0
+  );
 }
 
 /** The middle of a door (between both objects of a double door); null before an object is picked. */
