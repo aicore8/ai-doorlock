@@ -161,6 +161,10 @@
         "lockpick": {
           "description": "Can be lockpicked: Anyone carrying a lockpick can pick this door open while it is locked. A broken pick is used up.",
           "type": "boolean"
+        },
+        "keypad": {
+          "description": "Opens with a code: Anyone who knows the code may lock and unlock it. Set the code on the Door codes tab.",
+          "type": "boolean"
         }
       },
       "required": [

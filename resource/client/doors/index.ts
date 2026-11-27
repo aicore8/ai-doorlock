@@ -4,6 +4,7 @@ import {
   callAction,
   getPlayerData,
   GlobalGroup,
+  input,
   inventory,
   lockpick,
   notify,
@@ -16,6 +17,8 @@ import { RecordObjects } from "@aicore8/lib/shared";
 import { Locale } from "common";
 import {
   centreOf,
+  CODE_MAX,
+  CODE_MIN,
   DOOR_PREFIX,
   EVENTS,
   isSwinging,
@@ -44,6 +47,29 @@ const mayPick = (id: string, door: Door): boolean =>
   locks.get(id) === true &&
   !mayUse(door) &&
   inventory.hasItem(LOCKPICK_ITEM);
+
+/** A keypad door this player may not open otherwise: they may enter its code. */
+const mayCode = (door: Door): boolean => door.keypad && !mayUse(door);
+
+/** Asks for the code; the server checks it (codes never reach clients). */
+async function enterCode(id: string, door: Door): Promise<void> {
+  const values = await input({
+    title: Locale("DOOR_CODE_TITLE"),
+    fields: [
+      {
+        name: "code",
+        label: Locale("DOOR_CODE_FIELD"),
+        type: "text",
+        maxLength: CODE_MAX,
+        placeholder: door.label,
+      },
+    ],
+    confirm: Locale("DOOR_CODE_CONFIRM"),
+  });
+  const code = values?.code;
+  if (typeof code !== "string" || code.length < CODE_MIN) return;
+  await callAction(EVENTS.code, [id, code], { fallback: "DOOR_ERR_FAR" });
+}
 
 /** One pick try: the server opens it, the lib lockpick runs here, the server takes the result. */
 async function pick(id: string): Promise<void> {
@@ -95,18 +121,26 @@ class Doors {
       label: () =>
         mayPick(id, door)
           ? Locale("DOOR_PROMPT_PICK", door.label)
-          : Locale(
-              locks.get(id) ? "DOOR_PROMPT_UNLOCK" : "DOOR_PROMPT_LOCK",
-              door.label,
-            ),
+          : mayCode(door)
+            ? Locale("DOOR_PROMPT_CODE", door.label)
+            : Locale(
+                locks.get(id) ? "DOOR_PROMPT_UNLOCK" : "DOOR_PROMPT_LOCK",
+                door.label,
+              ),
       icon: "door-closed",
       radius: door.distance,
       // The prompt sits on the door itself (tgiann-doorlock style), not in the right-hand list.
       world: () => promptAt(door, centre),
       // A locked door's point shows only to who passes its access rule (the server checks the same rule), or to
       // who can pick it, and only when the door's object is in the world.
-      canShow: () => (mayUse(door) || mayPick(id, door)) && doorFound(door),
-      onPressed: () => (mayUse(door) ? toggle(id) : pick(id)),
+      canShow: () =>
+        (mayUse(door) || mayPick(id, door) || mayCode(door)) && doorFound(door),
+      onPressed: () =>
+        mayUse(door)
+          ? toggle(id)
+          : mayPick(id, door)
+            ? pick(id)
+            : enterCode(id, door),
     });
     return () => {
       for (const name of names) this.system.remove(name);

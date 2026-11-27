@@ -1,6 +1,6 @@
 import { ACCESS_FIELDS, accessFields } from "@aicore8/lib/shared";
 import type { DataSpec, PanelSchema } from "@aicore8/shared";
-import { DOOR_TYPES } from "common/doors";
+import { CODE_MAX, CODE_MIN, DOOR_TYPES } from "common/doors";
 
 /** One door object: picked in the world, model "" until then. */
 const leaf: DataSpec = {
@@ -35,6 +35,7 @@ export const schema: PanelSchema = {
         autoLock: 0,
         linked: "",
         lockpick: false,
+        keypad: false,
       },
       sections: {
         label: { type: "text", min: 1, max: 48 },
@@ -66,6 +67,18 @@ export const schema: PanelSchema = {
         },
         linked: { type: "text", min: 0, max: 64, optional: true },
         lockpick: { type: "bool", optional: true },
+        keypad: { type: "bool", optional: true },
+      },
+    },
+    // Door codes stay on the server: a client never learns one, it only sends a guess.
+    codes: {
+      kind: "records",
+      sync: "admin",
+      labelPath: "door",
+      newRecord: { door: "", code: "" },
+      sections: {
+        door: { type: "text", min: 1, max: 64 },
+        code: { type: "text", min: CODE_MIN, max: CODE_MAX },
       },
     },
   },
@@ -174,10 +187,47 @@ export const schema: PanelSchema = {
               hint: "ADMIN_H_LOCKPICK",
             },
             {
+              widget: "switch",
+              path: "keypad",
+              label: "ADMIN_F_KEYPAD",
+              hint: "ADMIN_H_KEYPAD",
+            },
+            {
               widget: "text",
               path: "linked",
               label: "ADMIN_F_LINKED",
               hint: "ADMIN_H_LINKED",
+            },
+          ],
+        },
+      ],
+    },
+    {
+      id: "codes",
+      file: "codes",
+      icon: "key",
+      label: "ADMIN_TAB_CODES",
+      desc: "ADMIN_TAB_CODES_DESC",
+      createLabel: "ADMIN_NEW_CODE",
+      deleteLabel: "ADMIN_DELETE_CODE",
+      deleteDesc: "ADMIN_DELETE_CODE_DESC",
+      cards: [
+        {
+          icon: "key",
+          title: "ADMIN_C_CODE",
+          desc: "ADMIN_C_CODE_DESC",
+          fields: [
+            {
+              widget: "text",
+              path: "door",
+              label: "ADMIN_F_CODE_DOOR",
+              hint: "ADMIN_H_CODE_DOOR",
+            },
+            {
+              widget: "text",
+              path: "code",
+              label: "ADMIN_F_CODE",
+              hint: "ADMIN_H_CODE",
             },
           ],
         },

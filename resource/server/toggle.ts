@@ -13,8 +13,8 @@ import { held, mayUse, setLocked } from "./state";
 aiLogChannels({ doors: { active: false } });
 
 /** A door flips at most this often: each flip is a GlobalState write replicated to every player. */
-const DOOR_COOLDOWN_MS = 500;
-const flips = new KeyedCooldowns<string>();
+export const DOOR_COOLDOWN_MS = 500;
+export const flips = new KeyedCooldowns<string>();
 
 onClientCallback(
   EVENTS.toggle,

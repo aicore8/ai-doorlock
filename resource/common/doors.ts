@@ -16,7 +16,13 @@ export const EVENTS = {
   pickBegin: "ai-doorlock:pick:begin",
   /** Callback: (doorId, "opened" | "broken" | "cancelled") -> { ok, opened } the lockpick's result. */
   pickResult: "ai-doorlock:pick:result",
+  /** Callback: (doorId, code) -> { ok, locked } lock or unlock a keypad door with its code. */
+  code: "ai-doorlock:code",
 } as const;
+
+/** A door code: 4 to 12 characters (the panel's `codes` file, which never reaches clients). */
+export const CODE_MIN = 4;
+export const CODE_MAX = 12;
 
 /** The item that picks a lockpick door. */
 export const LOCKPICK_ITEM = "lockpick";
@@ -80,6 +86,8 @@ export interface Door {
   linked: string;
   /** Anyone carrying a `lockpick` may pick it open when locked (kora_doorlock). */
   lockpick: boolean;
+  /** Anyone may lock / unlock it with its code (kept server-side, panel `codes`). */
+  keypad: boolean;
 }
 
 const names = (v: unknown, max: number): string[] =>
@@ -120,6 +128,7 @@ export function readDoor(id: string, v: Record<string, unknown>): Door {
     autoLock: num(v.autoLock, 0, 0, 3600),
     linked: str(v.linked, "", 64),
     lockpick: bool(v.lockpick, false),
+    keypad: bool(v.keypad, false),
   };
 }
 
