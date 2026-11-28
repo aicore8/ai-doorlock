@@ -1,5 +1,22 @@
 # Changelog
 
+## [0.2.0](https://github.com/aicore8/ai-doorlock/compare/v0.1.6...v0.2.0) (2026-11-28)
+
+
+### New Features
+
+* auto lock, linked doors, character and key item access, held doors, change event ([21de12c](https://github.com/aicore8/ai-doorlock/commit/21de12c50c69560fa9db21b893082ba169d7a823))
+* keypad doors with server-only codes (from kora_doorlock) ([110d0fc](https://github.com/aicore8/ai-doorlock/commit/110d0fc3101357420fc25db0e33a098df95526d9))
+* lockpick doors ([46f41cb](https://github.com/aicore8/ai-doorlock/commit/46f41cb158d0af8e64b6d5da9d629dee7b296aad))
+
+
+### Bug Fixes
+
+* a keypad-only door is not public ([82dc93f](https://github.com/aicore8/ai-doorlock/commit/82dc93fd0fd7651b2e3b3c581805c08e36476338))
+* keypad guesses limited per character and per door, in a time window ([0c9462f](https://github.com/aicore8/ai-doorlock/commit/0c9462f563e1490bec93ceb2fd857c1dba699187))
+* refresh key item doors on item count changes instead of a 2 s timer; refuse a hold another script has ([b66543e](https://github.com/aicore8/ai-doorlock/commit/b66543e218d009186623e0fda150f3453af715d1))
+* show the door prompt to listed characters and key item holders; a held linked door stays put ([e4d2f55](https://github.com/aicore8/ai-doorlock/commit/e4d2f5519994d70bfa68444ef51c4dbf6ddfe178))
+
 ## [0.1.6](https://github.com/aicore8/ai-doorlock/compare/v0.1.5...v0.1.6) (2026-11-18)
 
 
