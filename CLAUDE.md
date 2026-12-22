@@ -1,6 +1,6 @@
 # ai-doorlock
 
-Door locks from the admin panel: door types (single, double, sliding, double sliding, garage / barrier), job / gang access, the lock state shared with everyone. Depends on ai-core (jobs, prompts, admin panel).
+Door locks from the admin panel: door types (single, double, sliding, double sliding, garage / barrier), job / gang access, the lock state shared with everyone. Depends on ai-core (jobs, admin panel) and ai-lib's UI (prompts).
 
 ## Decisions
 
