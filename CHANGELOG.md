@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.2.1](https://github.com/aicore8/ai-doorlock/compare/v0.2.0...v0.2.1) (2026-12-22)
+
+
+### Documentation
+
+* menus, prompts and progress come from ai-lib ([17b1a8f](https://github.com/aicore8/ai-doorlock/commit/17b1a8fee5cd74179d2eed6d0f08937eb3715277))
+* **rules:** match the note to the current code ([2be3be0](https://github.com/aicore8/ai-doorlock/commit/2be3be0cd6bc953f8b56ffa35241f4d7fe8c9cfe))
+
 ## [0.2.0](https://github.com/aicore8/ai-doorlock/compare/v0.1.6...v0.2.0) (2026-11-28)
 
 
